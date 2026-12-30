@@ -1,0 +1,90 @@
+{% extends "index.html" %} {% block title %}Analytics{% endblock %} {% block
+content %}
+<h2 class="mb-4">Analytics Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  {% for label, value, color in [ ('Total Products', stats.products, 'primary'),
+  ('Units in Stock', stats.units, 'success'), ('Inventory Value', '₹' ~
+  "{:,.2f}".format(stats.value), 'dark'), ('Out of Stock', stats.out_of_stock,
+  'danger')] %}
+  <div class="col-sm-6 col-lg-3">
+    <div class="card text-bg-{{ color }} border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="small">{{ label }}</div>
+        <div class="fs-3 fw-bold">{{ value }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        Inventory Value by Category
+      </div>
+      <div class="card-body">
+        {% for c in categories %} {% set share = (c.value / stats.value * 100)
+        if stats.value else 0 %}
+        <div class="d-flex justify-content-between flex-wrap">
+          <span
+            >{{ c.category }} ({{ c.products }} products, {{ c.units }}
+            units)</span
+          >
+          <span>₹{{ "{:,.2f}".format(c.value) }}</span>
+        </div>
+        <div
+          class="progress mb-3"
+          role="progressbar"
+          aria-label="{{ c.category }}"
+          aria-valuenow="{{ share|round|int }}"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div class="progress-bar" style="width: {{ share }}%">
+            {{ share|round|int }}%
+          </div>
+        </div>
+        {% else %}
+        <p class="text-muted">No data yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white fw-semibold">
+        Top 5 Products by Stock Value
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for p in top_items %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span>{{ p.name }}</span><span>₹{{ "{:,.2f}".format(p.value) }}</span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">No data yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">Low Stock Alerts</div>
+      <ul class="list-group list-group-flush">
+        {% for p in low_items %}
+        <li class="list-group-item d-flex justify-content-between">
+          <a href="{{ url_for('update', product_id=p.id) }}">{{ p.name }}</a>
+          <span
+            class="badge text-bg-{{ 'danger' if p.quantity == 0 else 'warning' }}"
+            >{{ p.quantity }} left</span
+          >
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">No low stock items.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
